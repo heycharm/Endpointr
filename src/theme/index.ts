@@ -32,7 +32,11 @@ const theme = createTheme({
     borderRadius: 10,
   },
   typography: {
-    fontFamily: ["Inter", "Roboto", "Arial", "sans-serif"].join(","),
+    fontFamily: '"Poppins", sans-serif',
+
+    fontWeightRegular: 400,
+    fontWeightMedium: 500,
+    fontWeightBold: 700,
     h4: {
       fontWeight: 700,
       letterSpacing: "-0.8px",

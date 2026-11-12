@@ -109,9 +109,13 @@ export default function Sidebar() {
 
                 <ListItemText
                   primary={item.label}
-                  primaryTypographyProps={{
-                    fontSize: 13,
-                    fontWeight: active ? 600 : 400,
+                  slotProps={{
+                    primary: {
+                      sx: {
+                        fontSize: 13,
+                        fontWeight: active ? 600 : 400,
+                      },
+                    },
                   }}
                 />
               </ListItemButton>
@@ -148,7 +152,7 @@ export default function Sidebar() {
         >
           <Activity size={18} color="#22C55E" />
           <Box>
-            <Typography fontSize={12} fontWeight={600}>
+            <Typography sx={{ fontSize: 12, fontWeight: 600 }}>
               All systems operational
             </Typography>
             <Typography variant="caption" color="text.secondary">

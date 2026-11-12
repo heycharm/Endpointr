@@ -1,0 +1,53 @@
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: endpointr-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: endpointr_user
+      POSTGRES_PASSWORD: endpointr_dev_password
+      POSTGRES_DB: endpointr
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U endpointr_user -d endpointr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: endpointr-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: endpointr-litellm
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,95 @@
+
+openapi: 3.0.3
+
+info:
+  title: Endpointr Sample User API
+  version: 1.0.0
+  description: Sample API for testing OpenAPI import.
+
+servers:
+  - url: https://api.example.com
+
+paths:
+  /users:
+    post:
+      operationId: createUser
+      summary: Create a new user
+      description: Creates a user using the supplied details.
+
+      security:
+        - bearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+
+      responses:
+        "201":
+          description: User created successfully.
+
+        "400":
+          description: Invalid request data.
+
+        "401":
+          description: Unauthorized.
+
+    get:
+      operationId: getUsers
+      summary: Get all users
+
+      responses:
+        "200":
+          description: Users retrieved successfully.
+
+  /users/{userId}:
+    get:
+      operationId: getUserById
+      summary: Get a user by ID
+
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Unique user identifier.
+          schema:
+            type: integer
+            minimum: 1
+
+      responses:
+        "200":
+          description: User retrieved successfully.
+
+        "404":
+          description: User not found.
+
+components:
+  schemas:
+    User:
+      type: object
+      required:
+        - name
+        - email
+
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+
+        email:
+          type: string
+          format: email
+
+        age:
+          type: integer
+          minimum: 18
+          maximum: 120
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
