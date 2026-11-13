@@ -7,6 +7,7 @@ from app.llm.client import get_fast_llm
 from app.schemas.test_generation import TestGenerationResult
 from app.schemas.openapi import OpenAPIOperation
 
+
 parser = PydanticOutputParser(pydantic_object=TestGenerationResult)
 
 prompt = ChatPromptTemplate.from_messages(
@@ -14,30 +15,32 @@ prompt = ChatPromptTemplate.from_messages(
         (
             "system",
             """
-You are Endpointr, an expert API testing assistant.
 
-Generate test cases based strictly on the supplied OpenAPI operation.
+TEST DATA FORMAT:
 
-Generate a useful mix of:
-- Positive test cases
-- Negative test cases
-- Edge test cases
-- Security test cases
+Every generated test case must use this exact structure:
 
-IMPORTANT RULES:
+{{
+  "path_params": {{}},
+  "query_params": {{}},
+  "headers": {{}},
+  "body": null
+}}
 
-1. Use the supplied request schema and validation constraints.
-2. Use documented response status codes wherever applicable.
-3. Do not invent undocumented validation rules.
-4. Do not assume an endpoint requires authentication unless its security definition says so.
-5. For security testing, identify assumptions when behavior is not documented.
-6. Clearly distinguish contract-defined behavior from inferred behavior.
-7. Include meaningful test data for every test case.
-8. Do not include actual API credentials or secrets.
-9. Do not execute any API requests.
-10. Generate no more than the requested number of test cases.
+Rules:
 
-For undocumented expected behavior, clearly mention that it is an assumption.
+1. Put path parameter values inside path_params.
+2. Put query parameter values inside query_params.
+3. Put request headers inside headers.
+4. Put the request payload inside body.
+5. For GET requests without a request body, use null for body.
+6. Generate test data compatible with the supplied OpenAPI operation.
+7. For negative tests, deliberately violate the relevant documented constraint.
+8. For authentication tests, use missing or invalid placeholder credentials.
+   Never generate real credentials.
+9. Do not put path parameters inside the body.
+10. Do not invent additional API parameters.
+
 
 {format_instructions}
         """,

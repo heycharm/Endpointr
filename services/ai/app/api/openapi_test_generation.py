@@ -1,10 +1,7 @@
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from app.schemas.openapi import OpenAPIImportResponse
 from app.schemas.test_generation import TestGenerationResponse
-
 from app.services.openapi_parser import load_openapi_file, parse_openapi_document
-
 from app.services.openapi_test_generator import generate_openapi_test_cases
 
 router = APIRouter(prefix="/api/ai/openapi", tags=["OpenAPI Test Generation"])

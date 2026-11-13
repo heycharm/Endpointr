@@ -1,4 +1,5 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from app.api.openapi_test_generation import router as openapi_test_generation_router
 
 from app.schemas.openapi import OpenAPIImportResponse
 from app.services.openapi_parser import (
