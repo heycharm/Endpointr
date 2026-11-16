@@ -3,6 +3,8 @@ import cors from "cors";
 import { pool } from "./db/index.js";
 import testExecutionRoutes from "./routes/testExecution.routes.js";
 import testBatchExecutionRoutes from "./routes/testBatchExecution.routes.js";
+import openAPITestExecutionRoutes from "./routes/openAPITestExecution.routes.js";
+import { createTestExecutionHistoryRoutes } from "./routes/testExecutionHistory.routes.js";
 
 const app = express();
 
@@ -24,6 +26,8 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/test-execution", testExecutionRoutes);
 app.use("/api/test-execution/batch", testBatchExecutionRoutes);
+app.use("/api/test-execution/openapi", openAPITestExecutionRoutes);
+app.use("/api/test-execution/history", createTestExecutionHistoryRoutes(pool));
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
