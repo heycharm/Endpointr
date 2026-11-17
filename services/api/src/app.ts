@@ -5,6 +5,7 @@ import testExecutionRoutes from "./routes/testExecution.routes.js";
 import testBatchExecutionRoutes from "./routes/testBatchExecution.routes.js";
 import openAPITestExecutionRoutes from "./routes/openAPITestExecution.routes.js";
 import { createTestExecutionHistoryRoutes } from "./routes/testExecutionHistory.routes.js";
+import { createTestExecutionAnalyticsRoutes } from "./routes/testExecutionAnalytics.routes.js";
 
 const app = express();
 
@@ -15,10 +16,23 @@ app.use((_req, res, next) => {
   next();
 });
 
+const allowedOrigins = ["*"];
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
-    credentials: true,
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked origin: ${origin}`));
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
 
@@ -28,6 +42,10 @@ app.use("/api/test-execution", testExecutionRoutes);
 app.use("/api/test-execution/batch", testBatchExecutionRoutes);
 app.use("/api/test-execution/openapi", openAPITestExecutionRoutes);
 app.use("/api/test-execution/history", createTestExecutionHistoryRoutes(pool));
+app.use(
+  "/api/test-execution/analytics",
+  createTestExecutionAnalyticsRoutes(pool),
+);
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({

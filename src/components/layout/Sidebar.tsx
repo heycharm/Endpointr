@@ -20,15 +20,20 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { useLocation, useNavigate } from "react-router-dom";
+
 const navigation = [
-  { label: "Overview", icon: LayoutDashboard },
-  { label: "API Workspace", icon: Braces },
+  { label: "Overview", icon: LayoutDashboard, path: "/" },
+  { label: "API Workspace", icon: Braces, path: "/api-workspace" },
   { label: "Collections", icon: Folder },
   { label: "AI Testing", icon: Bot },
   { label: "Test Runs", icon: History },
 ];
 
 export default function Sidebar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   return (
     <Box
       sx={{
@@ -83,14 +88,16 @@ export default function Sidebar() {
         </Typography>
 
         <List sx={{ mt: 1 }}>
-          {navigation.map((item, index) => {
+          {navigation.map((item) => {
             const Icon = item.icon;
-            const active = index === 0;
+            const active = item.path === location.pathname;
 
             return (
               <ListItemButton
                 key={item.label}
+                disabled={!item.path}
                 selected={active}
+                onClick={() => item.path && navigate(item.path)}
                 sx={{
                   borderRadius: 2,
                   mb: 0.5,
@@ -100,6 +107,9 @@ export default function Sidebar() {
                   },
                   "&.Mui-selected:hover": {
                     bgcolor: "rgba(139,92,246,0.18)",
+                  },
+                  "&.Mui-disabled": {
+                    opacity: 0.5,
                   },
                 }}
               >

@@ -6,15 +6,15 @@
   "workspaces": [
     "services/api"
   ],
-"scripts": {
-  "dev": "vite --host",
-  "build": "tsc -b && vite build",
-  "lint": "eslint .",
-  "preview": "vite preview",
-  "dev:api": "npm run dev --workspace=@endpointr/api",
-  "build:api": "npm run build --workspace=@endpointr/api",
-  "start:api": "npm run start --workspace=@endpointr/api"
-},
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "dev:api": "npm run dev --workspace=@endpointr/api",
+    "build:api": "npm run build --workspace=@endpointr/api",
+    "start:api": "npm run start --workspace=@endpointr/api"
+  },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",

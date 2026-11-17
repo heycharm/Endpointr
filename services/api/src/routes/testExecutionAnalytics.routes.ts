@@ -5,6 +5,7 @@ import { createTestExecutionAnalyticsController } from "../controllers/testExecu
 
 export function createTestExecutionAnalyticsRoutes(pool: Pool) {
   const router = Router();
+
   const controller = createTestExecutionAnalyticsController(pool);
 
   router.get("/overview", controller.getOverview);
