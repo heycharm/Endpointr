@@ -1,8 +1,46 @@
-import { Avatar, Box, IconButton, Typography, Tooltip } from "@mui/material";
+import { useState } from "react";
+import {
+  Avatar,
+  Box,
+  Divider,
+  IconButton,
+  Menu,
+  MenuItem,
+  Typography,
+  Tooltip,
+  ListItemIcon,
+} from "@mui/material";
 
-import { Bell, ChevronDown, Search } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function Topbar() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const menuOpen = Boolean(anchorEl);
+
+  const handleProfileClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleLogout = async () => {
+    handleMenuClose();
+
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
   return (
     <Box
       component="header"
@@ -79,20 +117,83 @@ export default function Topbar() {
           </IconButton>
         </Tooltip>
 
-        <Avatar
-          sx={{
-            width: 32,
-            height: 32,
-            ml: 0.5,
-            bgcolor: "primary.main",
-            color: "#FFFFFF",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
+        <Tooltip title="Account">
+          <IconButton
+            onClick={handleProfileClick}
+            size="small"
+            aria-label="Account menu"
+            aria-controls={menuOpen ? "profile-menu" : undefined}
+            aria-haspopup="true"
+            aria-expanded={menuOpen ? "true" : undefined}
+            sx={{ ml: 0.5, p: 0 }}
+          >
+            <Avatar
+              sx={{
+                width: 32,
+                height: 32,
+                bgcolor: "primary.main",
+                color: "#FFFFFF",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              {user?.fullName?.charAt(0).toUpperCase() || "U"}
+            </Avatar>
+          </IconButton>
+        </Tooltip>
+
+        <Menu
+          id="profile-menu"
+          anchorEl={anchorEl}
+          open={menuOpen}
+          onClose={handleMenuClose}
+          anchorOrigin={{
+            vertical: "bottom",
+            horizontal: "right",
+          }}
+          transformOrigin={{
+            vertical: "top",
+            horizontal: "right",
+          }}
+          slotProps={{
+            paper: {
+              sx: {
+                mt: 1.5,
+                minWidth: 220,
+                bgcolor: "#18181B",
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 2,
+              },
+            },
           }}
         >
-          C
-        </Avatar>
+          <Box sx={{ px: 2, py: 1.5 }}>
+            <Typography sx={{ fontSize: 13, fontWeight: 600 }}>
+              {user?.fullName || "User"}
+            </Typography>
+
+            <Typography variant="caption" color="text.secondary">
+              {user?.email || ""}
+            </Typography>
+          </Box>
+
+          <Divider />
+
+          <MenuItem
+            onClick={handleLogout}
+            sx={{
+              py: 1.2,
+              fontSize: 13,
+              color: "error.light",
+            }}
+          >
+            <ListItemIcon sx={{ color: "inherit", minWidth: 32 }}>
+              <LogOut size={17} />
+            </ListItemIcon>
+            Logout
+          </MenuItem>
+        </Menu>
       </Box>
     </Box>
   );

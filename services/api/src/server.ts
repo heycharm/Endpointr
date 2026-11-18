@@ -1,6 +1,7 @@
 import app from "./app.js";
 import { checkDatabaseConnection } from "./config/database.js";
 import dotenv from "dotenv";
+import "dotenv/config";
 
 dotenv.config({ path: "services/api/.env" });
 

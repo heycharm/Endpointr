@@ -1,5 +1,7 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import type { Pool } from "pg";
+
+import type { AuthenticatedRequest } from "../middleware/authenticate.js";
 
 import {
   testExecutionHistoryQuerySchema,
@@ -14,8 +16,17 @@ import {
 
 export function createTestExecutionHistoryController(pool: Pool) {
   return {
-    // GET: Retrieve paginated execution history.
-    async getHistory(req: Request, res: Response): Promise<void> {
+    async getHistory(req: AuthenticatedRequest, res: Response): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+        return;
+      }
+
       const validation = testExecutionHistoryQuerySchema.safeParse(req.query);
 
       if (!validation.success) {
@@ -28,7 +39,7 @@ export function createTestExecutionHistoryController(pool: Pool) {
       }
 
       try {
-        const result = await getExecutionHistory(pool, validation.data);
+        const result = await getExecutionHistory(pool, userId, validation.data);
 
         res.status(200).json({
           success: true,
@@ -43,8 +54,20 @@ export function createTestExecutionHistoryController(pool: Pool) {
       }
     },
 
-    // GET: Retrieve one execution with its individual results.
-    async getHistoryById(req: Request, res: Response): Promise<void> {
+    async getHistoryById(
+      req: AuthenticatedRequest,
+      res: Response,
+    ): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+        return;
+      }
+
       const validation = runIdSchema.safeParse(req.params.runId);
 
       if (!validation.success) {
@@ -56,7 +79,7 @@ export function createTestExecutionHistoryController(pool: Pool) {
       }
 
       try {
-        const result = await getExecutionById(pool, validation.data);
+        const result = await getExecutionById(pool, userId, validation.data);
 
         if (!result) {
           res.status(404).json({
@@ -79,8 +102,20 @@ export function createTestExecutionHistoryController(pool: Pool) {
       }
     },
 
-    // DELETE: Delete an execution and its associated results.
-    async deleteHistory(req: Request, res: Response): Promise<void> {
+    async deleteHistory(
+      req: AuthenticatedRequest,
+      res: Response,
+    ): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+        return;
+      }
+
       const validation = runIdSchema.safeParse(req.params.runId);
 
       if (!validation.success) {
@@ -92,7 +127,11 @@ export function createTestExecutionHistoryController(pool: Pool) {
       }
 
       try {
-        const deleted = await deleteExecutionById(pool, validation.data);
+        const deleted = await deleteExecutionById(
+          pool,
+          userId,
+          validation.data,
+        );
 
         if (!deleted) {
           res.status(404).json({

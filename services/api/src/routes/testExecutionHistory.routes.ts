@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { Pool } from "pg";
 
+import { authenticate } from "../middleware/authenticate.js";
 import { createTestExecutionHistoryController } from "../controllers/testExecutionHistory.controller.js";
 
 export function createTestExecutionHistoryRoutes(pool: Pool) {
@@ -8,9 +9,9 @@ export function createTestExecutionHistoryRoutes(pool: Pool) {
 
   const controller = createTestExecutionHistoryController(pool);
 
-  router.get("/", controller.getHistory);
-  router.get("/:runId", controller.getHistoryById);
-  router.delete("/:runId", controller.deleteHistory);
+  router.get("/", authenticate, controller.getHistory);
+  router.get("/:runId", authenticate, controller.getHistoryById);
+  router.delete("/:runId", authenticate, controller.deleteHistory);
 
   return router;
 }

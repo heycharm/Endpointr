@@ -1,4 +1,5 @@
 import {
+  Avatar,
   Box,
   Button,
   Divider,
@@ -16,11 +17,13 @@ import {
   Folder,
   History,
   LayoutDashboard,
+  LogOut,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, path: "/" },
@@ -33,6 +36,16 @@ const navigation = [
 export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   return (
     <Box
@@ -161,6 +174,7 @@ export default function Sidebar() {
           }}
         >
           <Activity size={18} color="#22C55E" />
+
           <Box>
             <Typography sx={{ fontSize: 12, fontWeight: 600 }}>
               All systems operational

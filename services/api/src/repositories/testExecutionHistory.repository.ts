@@ -3,13 +3,14 @@ import type { TestExecutionHistoryQuery } from "../validators/testExecutionHisto
 
 export async function getExecutionHistory(
   pool: Pool,
+  userId: string,
   filters: TestExecutionHistoryQuery,
 ) {
   const { page, limit, status, sourceType } = filters;
   const offset = (page - 1) * limit;
 
-  const conditions: string[] = [];
-  const values: unknown[] = [];
+  const conditions: string[] = ["user_id = $1"];
+  const values: unknown[] = [userId];
 
   if (status) {
     values.push(status);
@@ -21,12 +22,14 @@ export async function getExecutionHistory(
     conditions.push(`source_type = $${values.length}`);
   }
 
-  const whereClause = conditions.length
-    ? `WHERE ${conditions.join(" AND ")}`
-    : "";
+  const whereClause = `WHERE ${conditions.join(" AND ")}`;
 
   const countResult = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM test_runs ${whereClause}`,
+    `
+      SELECT COUNT(*)::int AS total
+      FROM test_runs
+      ${whereClause}
+    `,
     values,
   );
 
@@ -55,10 +58,19 @@ export async function getExecutionHistory(
   };
 }
 
-export async function getExecutionById(pool: Pool, runId: string) {
-  const runResult = await pool.query(`SELECT * FROM test_runs WHERE id = $1`, [
-    runId,
-  ]);
+export async function getExecutionById(
+  pool: Pool,
+  userId: string,
+  runId: string,
+) {
+  const runResult = await pool.query(
+    `
+      SELECT *
+      FROM test_runs
+      WHERE id = $1 AND user_id = $2
+    `,
+    [runId, userId],
+  );
 
   if (!runResult.rows.length) {
     return null;
@@ -80,10 +92,18 @@ export async function getExecutionById(pool: Pool, runId: string) {
   };
 }
 
-export async function deleteExecutionById(pool: Pool, runId: string) {
+export async function deleteExecutionById(
+  pool: Pool,
+  userId: string,
+  runId: string,
+) {
   const result = await pool.query(
-    `DELETE FROM test_runs WHERE id = $1 RETURNING id`,
-    [runId],
+    `
+      DELETE FROM test_runs
+      WHERE id = $1 AND user_id = $2
+      RETURNING id
+    `,
+    [runId, userId],
   );
 
   return result.rowCount === 1;

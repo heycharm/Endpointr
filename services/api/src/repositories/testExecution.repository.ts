@@ -18,6 +18,7 @@ export interface ExecutionTestResult {
 }
 
 export interface PersistOpenAPITestRunInput {
+  userId: string;
   serverUrl: string;
   operation: ExecutionOperation;
   testCases: Record<string, unknown>[];
@@ -68,41 +69,46 @@ export async function persistOpenAPITestRun(
 
     const runResult = await client.query<{ id: string }>(
       `
-        INSERT INTO test_runs (
-          suite_id,
-          source_type,
-          server_url,
-          operation_id,
-          operation_method,
-          operation_path,
-          status,
-          total_tests,
-          passed_tests,
-          failed_tests,
-          errors,
-          pass_rate,
-          started_at,
-          completed_at
-        )
-        VALUES (
-          NULL,
-          'openapi',
-          $1,
-          $2,
-          $3,
-          $4,
-          'completed',
-          $5,
-          $6,
-          $7,
-          $8,
-          $9,
-          NOW(),
-          NOW()
-        )
-        RETURNING id
+       
+INSERT INTO test_runs (
+  user_id,
+  suite_id,
+  source_type,
+  server_url,
+  operation_id,
+  operation_method,
+  operation_path,
+  status,
+  total_tests,
+  passed_tests,
+  failed_tests,
+  errors,
+  pass_rate,
+  started_at,
+  completed_at
+)
+VALUES (
+  $1,
+  NULL,
+  'openapi',
+  $2,
+  $3,
+  $4,
+  $5,
+  'completed',
+  $6,
+  $7,
+  $8,
+  $9,
+  $10,
+  NOW(),
+  NOW()
+)
+RETURNING id
+
       `,
       [
+        input.userId,
         input.serverUrl,
         input.operation.operation_id ?? null,
         input.operation.method.toUpperCase(),

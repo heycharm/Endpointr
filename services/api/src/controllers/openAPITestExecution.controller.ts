@@ -1,19 +1,24 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "../middleware/authenticate.js";
 
 import { pool } from "../config/database.js";
-
 import { openAPITestExecutionSchema } from "../validators/openapiTestExecution.validator.js";
-
 import { mapOpenAPITestCases } from "../services/testCaseMapper.service.js";
-
 import { executeTestBatch } from "../services/testBatchExecution.service.js";
-
 import { persistOpenAPITestRun } from "../repositories/testExecution.repository.js";
 
 export async function executeOpenAPITests(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> {
+  if (!req.userId) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
   // Step 1: Validate incoming request.
   const validation = openAPITestExecutionSchema.safeParse(req.body);
 
@@ -28,7 +33,7 @@ export async function executeOpenAPITests(
 
   const { serverUrl, operation, testCases } = validation.data;
 
-  // Step 2: Map AI-generated cases into execution inputs.
+  // Step 2: Map generated cases into execution inputs.
   let executionInputs;
 
   try {
@@ -44,12 +49,12 @@ export async function executeOpenAPITests(
     return;
   }
 
-  // Step 3: Execute the test batch.
+  // Step 3: Execute and persist the test batch.
   try {
     const result = await executeTestBatch(executionInputs);
 
-    // Step 4: Persist the execution and individual results.
     const savedRun = await persistOpenAPITestRun(pool, {
+      userId: req.userId,
       serverUrl,
       operation: {
         operation_id: operation.operation_id,
@@ -69,7 +74,6 @@ export async function executeOpenAPITests(
       })),
     });
 
-    // Step 5: Return execution summary and database run ID.
     res.status(200).json({
       success: true,
       message: "OpenAPI test execution completed and saved",
