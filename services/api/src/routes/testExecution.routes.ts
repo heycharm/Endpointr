@@ -1,10 +1,16 @@
 import { Router } from "express";
+import type { Pool } from "pg";
 
 import { authenticate } from "../middleware/authenticate.js";
-import { runTestExecution } from "../controllers/testExecution.controller.js";
+import { createTestExecutionController } from "../controllers/testExecution.controller.js";
 
-const router = Router();
+export function createTestExecutionRoutes(pool: Pool) {
+  const router = Router();
 
-router.post("/run", authenticate, runTestExecution);
+  const controller = createTestExecutionController(pool);
 
-export default router;
+  router.post("/run", authenticate, controller.runTestExecution);
+
+  return router;
+}
+

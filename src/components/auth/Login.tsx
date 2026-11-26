@@ -10,12 +10,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
 export default function Login() {
-  const navigate = useNavigate();
-  const { login } = useAuth();
+const navigate = useNavigate();
+const location = useLocation();
+const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,8 +29,10 @@ export default function Login() {
     setSubmitting(true);
 
     try {
-      await login({ email, password });
-      navigate("/", { replace: true });
+    await login({ email, password });
+
+    const redirectTo = location.state?.from?.pathname || "/";
+    navigate(redirectTo, { replace: true });
     } catch (error: unknown) {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response

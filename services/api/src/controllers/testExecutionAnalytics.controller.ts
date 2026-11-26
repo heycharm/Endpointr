@@ -1,5 +1,7 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import type { Pool } from "pg";
+
+import type { AuthenticatedRequest } from "../middleware/authenticate.js";
 
 import { executionAnalyticsQuerySchema } from "../validators/testExecutionAnalytics.validator.js";
 
@@ -11,9 +13,19 @@ import {
 
 export function createTestExecutionAnalyticsController(pool: Pool) {
   return {
-    async getOverview(_req: Request, res: Response): Promise<void> {
+    async getOverview(req: AuthenticatedRequest, res: Response): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
       try {
-        const result = await getExecutionOverview(pool);
+        const result = await getExecutionOverview(pool, userId);
 
         res.status(200).json({
           success: true,
@@ -30,7 +42,17 @@ export function createTestExecutionAnalyticsController(pool: Pool) {
       }
     },
 
-    async getTrends(req: Request, res: Response): Promise<void> {
+    async getTrends(req: AuthenticatedRequest, res: Response): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
       const validation = executionAnalyticsQuerySchema.safeParse(req.query);
 
       if (!validation.success) {
@@ -43,7 +65,11 @@ export function createTestExecutionAnalyticsController(pool: Pool) {
       }
 
       try {
-        const result = await getExecutionTrends(pool, validation.data.days);
+        const result = await getExecutionTrends(
+          pool,
+          validation.data.days,
+          userId,
+        );
 
         res.status(200).json({
           success: true,
@@ -61,9 +87,22 @@ export function createTestExecutionAnalyticsController(pool: Pool) {
       }
     },
 
-    async getFailureDistribution(_req: Request, res: Response): Promise<void> {
+    async getFailureDistribution(
+      req: AuthenticatedRequest,
+      res: Response,
+    ): Promise<void> {
+      const userId = req.userId;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
       try {
-        const result = await getFailureDistribution(pool);
+        const result = await getFailureDistribution(pool, userId);
 
         res.status(200).json({
           success: true,

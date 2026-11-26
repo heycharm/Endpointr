@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { Pool } from "pg";
 
+import { authenticate } from "../middleware/authenticate.js";
 import { createTestExecutionAnalyticsController } from "../controllers/testExecutionAnalytics.controller.js";
 
 export function createTestExecutionAnalyticsRoutes(pool: Pool) {
@@ -8,9 +9,13 @@ export function createTestExecutionAnalyticsRoutes(pool: Pool) {
 
   const controller = createTestExecutionAnalyticsController(pool);
 
-  router.get("/overview", controller.getOverview);
-  router.get("/trends", controller.getTrends);
-  router.get("/failure-distribution", controller.getFailureDistribution);
+  router.get("/overview", authenticate, controller.getOverview);
+  router.get("/trends", authenticate, controller.getTrends);
+  router.get(
+    "/failure-distribution",
+    authenticate,
+    controller.getFailureDistribution,
+  );
 
   return router;
 }
