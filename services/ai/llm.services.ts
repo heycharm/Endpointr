@@ -1,29 +1,15 @@
 import axios from "axios";
-import { llmConfig } from "../api/src/scripts/testLLM.js";
-
-export type LLMMessageRole = "system" | "user" | "assistant";
+// import { llmConfig } from "../../config/llm.config.ts";
+import { llmConfig } from "../../config/llm.config.ts";
 
 export interface LLMMessage {
-  role: LLMMessageRole;
+  role: "system" | "user" | "assistant";
   content: string;
 }
 
-export interface LLMRequestOptions {
-  temperature?: number;
-  maxTokens?: number;
-  model?: string;
-}
-
-interface LiteLLMResponse {
-  id: string;
+export interface LLMCompletionResult {
+  content: string;
   model: string;
-  choices: Array<{
-    message: {
-      role: string;
-      content: string | null;
-    };
-    finish_reason: string | null;
-  }>;
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -31,18 +17,11 @@ interface LiteLLMResponse {
   };
 }
 
-export interface LLMCompletionResult {
-  content: string;
-  model: string;
-  usage?: LiteLLMResponse["usage"];
-}
-
 export async function createChatCompletion(
   messages: LLMMessage[],
-  options: LLMRequestOptions = {},
 ): Promise<LLMCompletionResult> {
   if (!llmConfig.isConfigured) {
-    throw new Error("LiteLLM is not configured. Check your API key.");
+    throw new Error("LiteLLM API key is missing.");
   }
 
   if (!messages.length) {
@@ -50,13 +29,13 @@ export async function createChatCompletion(
   }
 
   try {
-    const response = await axios.post<LiteLLMResponse>(
+    const response = await axios.post(
       `${llmConfig.baseUrl}/chat/completions`,
       {
-        model: options.model || llmConfig.model,
+        model: llmConfig.model,
         messages,
-        temperature: options.temperature ?? 0.3,
-        max_tokens: options.maxTokens ?? 2000,
+        temperature: 0.3,
+        max_tokens: 1000,
       },
       {
         timeout: llmConfig.timeoutMs,
@@ -69,7 +48,7 @@ export async function createChatCompletion(
 
     const content = response.data.choices?.[0]?.message?.content;
 
-    if (!content) {
+    if (typeof content !== "string" || !content.trim()) {
       throw new Error("LiteLLM returned an empty response.");
     }
 
@@ -79,26 +58,25 @@ export async function createChatCompletion(
       usage: response.data.usage,
     };
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("LiteLLM")) {
-      throw error;
-    }
-
     if (axios.isAxiosError(error)) {
-      const status = error.response?.status;
+      console.error(
+        "LiteLLM error response:",
+        JSON.stringify(error.response?.data, null, 2),
+      );
 
-      if (status) {
-        throw new Error(`LiteLLM request failed with HTTP ${status}.`);
+      if (error.response) {
+        throw new Error(
+          `LiteLLM returned HTTP ${error.response.status}. Check the terminal for details.`,
+        );
       }
 
       if (error.code === "ECONNABORTED") {
         throw new Error("LiteLLM request timed out.");
       }
 
-      throw new Error(
-        "Unable to connect to LiteLLM. Check whether the gateway is running.",
-      );
+      throw new Error("Cannot connect to LiteLLM. Check the gateway and port.");
     }
 
-    throw new Error("An unexpected error occurred during AI completion.");
+    throw error;
   }
 }

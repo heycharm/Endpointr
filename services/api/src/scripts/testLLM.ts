@@ -1,10 +1,10 @@
-import "dotenv/config";
-
-import { createChatCompletion } from "../../../ai/llm.services.js";
+import { llmConfig } from "../config/llm.config.js";
+import { createChatCompletion } from "../services/ai/llm.service.js";
 
 async function testLLM() {
   try {
     console.log("Testing Endpointr -> LiteLLM...");
+    console.log("Configured model:", llmConfig.model);
 
     const result = await createChatCompletion([
       {
@@ -17,13 +17,13 @@ async function testLLM() {
       },
     ]);
 
-    console.log("Connection successful!");
+    console.log("\nConnection successful!");
     console.log("Model:", result.model);
     console.log("Response:", result.content);
     console.log("Usage:", result.usage);
   } catch (error) {
     console.error(
-      "Connection failed:",
+      "\nConnection failed:",
       error instanceof Error ? error.message : error,
     );
 
