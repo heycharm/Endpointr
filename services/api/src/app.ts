@@ -9,6 +9,7 @@ import { createTestBatchExecutionRoutes } from "./routes/testBatchExecution.rout
 import openAPITestExecutionRoutes from "./routes/openAPITestExecution.routes.js";
 import { createTestExecutionHistoryRoutes } from "./routes/testExecutionHistory.routes.js";
 import { createTestExecutionAnalyticsRoutes } from "./routes/testExecutionAnalytics.routes.js";
+import { createAIRoutes } from "./routes/ai.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
@@ -58,6 +59,8 @@ app.use(
   "/api/test-execution/analytics",
   createTestExecutionAnalyticsRoutes(pool),
 );
+
+app.use("/api/test-execution/ai", createAIRoutes(pool));
 
 // Health check
 app.get("/api/health", (_req, res) => {

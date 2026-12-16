@@ -7,6 +7,12 @@ export type ChatMessage = {
   content: string;
 };
 
+export type LLMRequestOptions = {
+  temperature?: number;
+  maxTokens?: number;
+  model?: string;
+};
+
 type ChatCompletionResponse = {
   id?: string;
   model?: string;
@@ -31,7 +37,9 @@ function redactSecrets(value: unknown): unknown {
       .replaceAll(llmConfig.apiKey, "[REDACTED]")
       .replace(/Bearer\s+[^\s,}]+/gi, "Bearer [REDACTED]");
   }
+
   if (Array.isArray(value)) return value.map(redactSecrets);
+
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value).map(([key, entry]) =>
@@ -41,19 +49,23 @@ function redactSecrets(value: unknown): unknown {
       ),
     );
   }
+
   return value;
 }
 
 function logLiteLLMError(error: unknown): void {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError;
+
     console.error("LiteLLM request failed", {
       status: axiosError.response?.status,
       statusText: axiosError.response?.statusText,
       response: redactSecrets(axiosError.response?.data),
     });
+
     return;
   }
+
   console.error("LiteLLM request failed", {
     error: error instanceof Error ? error.message : redactSecrets(error),
   });
@@ -61,6 +73,7 @@ function logLiteLLMError(error: unknown): void {
 
 export async function createChatCompletion(
   messages: ChatMessage[],
+  options: LLMRequestOptions = {},
 ): Promise<ChatCompletionResult> {
   if (!llmConfig.isConfigured) {
     throw new Error(
@@ -71,7 +84,12 @@ export async function createChatCompletion(
   try {
     const response = await axios.post<ChatCompletionResponse>(
       `${llmConfig.baseUrl}/chat/completions`,
-      { model: llmConfig.model, messages },
+      {
+        model: options.model || llmConfig.model,
+        messages,
+        temperature: options.temperature ?? 0.3,
+        max_tokens: options.maxTokens ?? 1000,
+      },
       {
         timeout: llmConfig.timeoutMs,
         headers: {
@@ -82,7 +100,10 @@ export async function createChatCompletion(
     );
 
     const content = response.data.choices?.[0]?.message?.content;
-    if (!content) throw new Error("LiteLLM returned no assistant message content.");
+
+    if (!content) {
+      throw new Error("LiteLLM returned no assistant message content.");
+    }
 
     return {
       id: response.data.id,
@@ -92,21 +113,27 @@ export async function createChatCompletion(
     };
   } catch (error) {
     logLiteLLMError(error);
+
     if (axios.isAxiosError(error)) {
       if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
-        throw new Error(`LiteLLM request timed out after ${llmConfig.timeoutMs} ms.`);
+        throw new Error(
+          `LiteLLM request timed out after ${llmConfig.timeoutMs} ms.`,
+        );
       }
+
       if (!error.response) {
         throw new Error(
           `Unable to connect to LiteLLM at ${llmConfig.baseUrl}: ${error.message}`,
         );
       }
+
       throw new Error(
         `LiteLLM returned HTTP ${error.response.status}: ${JSON.stringify(
           redactSecrets(error.response.data),
         )}`,
       );
     }
+
     throw error;
   }
 }

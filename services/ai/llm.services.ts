@@ -1,6 +1,6 @@
 import axios from "axios";
 // import { llmConfig } from "../../config/llm.config.ts";
-import { llmConfig } from "../../config/llm.config.ts";
+import { llmConfig } from "../api/src/config/llm.config";
 
 export interface LLMMessage {
   role: "system" | "user" | "assistant";
