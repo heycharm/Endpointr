@@ -3,6 +3,8 @@ import type { Pool } from "pg";
 
 import type { AuthenticatedRequest } from "../middleware/authenticate.js";
 
+import { getFailureAnalysis } from "../repositories/testFailureAnalysis.repository.js";
+
 import { analyzeExecutionFailure } from "../services/ai/failureAnalysis.service.js";
 
 import {
@@ -26,16 +28,16 @@ export function createAIController(pool: Pool) {
       return;
     }
 
-   const normalizedResultId = Array.isArray(resultId) ? resultId[0] : resultId;
+    const normalizedResultId = Array.isArray(resultId) ? resultId[0] : resultId;
 
-   const params = normalizedResultId
-     ? analyzeTestResultParamsSchema.safeParse({
-         runId: req.params.runId,
-         resultId: normalizedResultId,
-       })
-     : analyzeExecutionParamsSchema.safeParse({
-         runId: req.params.runId,
-       });
+    const params = normalizedResultId
+      ? analyzeTestResultParamsSchema.safeParse({
+          runId: req.params.runId,
+          resultId: normalizedResultId,
+        })
+      : analyzeExecutionParamsSchema.safeParse({
+          runId: req.params.runId,
+        });
 
     if (!params.success) {
       res.status(400).json({
@@ -47,12 +49,12 @@ export function createAIController(pool: Pool) {
     }
 
     try {
-  const analysis = await analyzeExecutionFailure(
-    pool,
-    userId,
-    params.data.runId,
-    normalizedResultId,
-  );
+      const analysis = await analyzeExecutionFailure(
+        pool,
+        userId,
+        params.data.runId,
+        normalizedResultId,
+      );
 
       res.status(200).json({
         success: true,
@@ -89,7 +91,76 @@ export function createAIController(pool: Pool) {
     }
   }
 
+  async function handleGetAnalysis(
+    req: AuthenticatedRequest,
+    res: Response,
+    resultId?: string,
+  ): Promise<void> {
+    const userId = req.userId;
+
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    const normalizedResultId = Array.isArray(resultId) ? resultId[0] : resultId;
+
+    const params = normalizedResultId
+      ? analyzeTestResultParamsSchema.safeParse({
+          runId: req.params.runId,
+          resultId: normalizedResultId,
+        })
+      : analyzeExecutionParamsSchema.safeParse({
+          runId: req.params.runId,
+        });
+
+    if (!params.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid execution or test result ID",
+        errors: params.error.flatten(),
+      });
+      return;
+    }
+
+    try {
+      const analysis = await getFailureAnalysis(
+        pool,
+        userId,
+        params.data.runId,
+        normalizedResultId,
+      );
+
+      if (!analysis) {
+        res.status(404).json({
+          success: false,
+          message: "Saved failure analysis not found",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Saved failure analysis retrieved successfully",
+        result: analysis.analysis_data,
+        createdAt: analysis.created_at,
+        updatedAt: analysis.updated_at,
+      });
+    } catch (error) {
+      console.error("Failed to retrieve AI analysis:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to retrieve saved failure analysis",
+      });
+    }
+  }
+
   return {
+    // POST: Generate and save analysis
     async analyzeExecution(
       req: AuthenticatedRequest,
       res: Response,
@@ -101,11 +172,30 @@ export function createAIController(pool: Pool) {
       req: AuthenticatedRequest,
       res: Response,
     ): Promise<void> {
-      const resultId = Array.isArray(req.params.resultId)
-        ? req.params.resultId[0]
-        : req.params.resultId;
+     const resultId = Array.isArray(req.params.resultId)
+       ? req.params.resultId[0]
+       : req.params.resultId;
 
-      await handleAnalysis(req, res, resultId);
+     await handleGetAnalysis(req, res, resultId);
+    },
+
+    // GET: Retrieve saved analysis
+    async getExecutionAnalysis(
+      req: AuthenticatedRequest,
+      res: Response,
+    ): Promise<void> {
+      await handleGetAnalysis(req, res);
+    },
+
+    async getTestResultAnalysis(
+      req: AuthenticatedRequest,
+      res: Response,
+    ): Promise<void> {
+     const resultId = Array.isArray(req.params.resultId)
+       ? req.params.resultId[0]
+       : req.params.resultId;
+
+     await handleAnalysis(req, res, resultId);
     },
   };
 }

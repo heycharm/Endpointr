@@ -6,7 +6,7 @@ import {
 } from "./contextBuilder.service.js";
 
 import { createChatCompletion } from "./llm.service.js";
-
+import { saveFailureAnalysis } from "../../repositories/testFailureAnalysis.repository.js";
 import {
   failureAnalysisSchema,
   type FailureAnalysisResult,
@@ -132,8 +132,22 @@ Provide an evidence-based failure analysis.
     throw new Error("AI returned an invalid analysis structure.");
   }
 
-  return {
-    executionId: context.execution.id,
-    ...validation.data,
-  };
+const analysis: ExecutionFailureAnalysis = {
+  executionId: context.execution.id,
+  ...validation.data,
+};
+
+const savedAnalysis = await saveFailureAnalysis(
+  pool,
+  userId,
+  runId,
+  analysis,
+  resultId,
+);
+
+if (!savedAnalysis) {
+  throw new Error("Unable to save failure analysis.");
+}
+
+return analysis;
 }
