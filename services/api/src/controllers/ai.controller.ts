@@ -159,43 +159,45 @@ export function createAIController(pool: Pool) {
     }
   }
 
-  return {
-    // POST: Generate and save analysis
-    async analyzeExecution(
-      req: AuthenticatedRequest,
-      res: Response,
-    ): Promise<void> {
-      await handleAnalysis(req, res);
-    },
+return {
+  // POST: Generate and save execution-level analysis
+  async analyzeExecution(
+    req: AuthenticatedRequest,
+    res: Response,
+  ): Promise<void> {
+    await handleAnalysis(req, res);
+  },
 
-    async analyzeTestResult(
-      req: AuthenticatedRequest,
-      res: Response,
-    ): Promise<void> {
-     const resultId = Array.isArray(req.params.resultId)
-       ? req.params.resultId[0]
-       : req.params.resultId;
+  // POST: Generate and save individual test-result analysis
+  async analyzeTestResult(
+    req: AuthenticatedRequest,
+    res: Response,
+  ): Promise<void> {
+    const resultId = Array.isArray(req.params.resultId)
+      ? req.params.resultId[0]
+      : req.params.resultId;
 
-     await handleGetAnalysis(req, res, resultId);
-    },
+    await handleAnalysis(req, res, resultId);
+  },
 
-    // GET: Retrieve saved analysis
-    async getExecutionAnalysis(
-      req: AuthenticatedRequest,
-      res: Response,
-    ): Promise<void> {
-      await handleGetAnalysis(req, res);
-    },
+  // GET: Retrieve saved execution-level analysis
+  async getExecutionAnalysis(
+    req: AuthenticatedRequest,
+    res: Response,
+  ): Promise<void> {
+    await handleGetAnalysis(req, res);
+  },
 
-    async getTestResultAnalysis(
-      req: AuthenticatedRequest,
-      res: Response,
-    ): Promise<void> {
-     const resultId = Array.isArray(req.params.resultId)
-       ? req.params.resultId[0]
-       : req.params.resultId;
+  // GET: Retrieve saved individual test-result analysis
+  async getTestResultAnalysis(
+    req: AuthenticatedRequest,
+    res: Response,
+  ): Promise<void> {
+    const resultId = Array.isArray(req.params.resultId)
+      ? req.params.resultId[0]
+      : req.params.resultId;
 
-     await handleAnalysis(req, res, resultId);
-    },
-  };
+    await handleGetAnalysis(req, res, resultId);
+  },
+};
 }

@@ -21,6 +21,7 @@ import {
   Code2,
 } from "lucide-react";
 import type { TestRunDetails } from "../types/testRuns.types";
+import AIAnalysisPanel from "./AIAnalysisPanel";
 
 interface ExecutionDetailsDrawerProps {
   open: boolean;
@@ -440,7 +441,9 @@ export default function ExecutionDetailsDrawer({
             </Box>
 
             <Divider sx={{ borderColor: "#27272A", my: 3 }} />
-
+            {run.failed_tests + run.errors > 0 && (
+              <AIAnalysisPanel runId={run.id} />
+            )}
             {/* Test Results */}
             <Box sx={{ mb: 2 }}>
               <Box
